@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Два сапога</title>
+<style>
+html,body{margin:0;height:100%;background:#1b1530;color:#fff3d6;font-family:"Courier New",monospace;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+#wrap{position:fixed;inset:0}
+#rot{display:none;position:fixed;inset:0;background:#1b1530;z-index:9;align-items:center;justify-content:center;text-align:center;font-size:22px;padding:24px}
+@media (orientation:portrait){#rot{display:flex}}
+canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#14101f}
+#pad{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;box-sizing:border-box;padding:8px 20px 14px;pointer-events:none;z-index:2}
+#pad>*{pointer-events:auto}
+#pad div{display:flex;gap:12px}
+.b{opacity:.7;width:74px;height:74px;border:4px solid #fff3d6;background:#3a2c63;color:#fff3d6;font:bold 34px monospace;border-radius:0;box-shadow:0 6px 0 #0d0a1a}
+.b:active,.b.on{background:#e8a33d;color:#2b1a05;transform:translateY(4px);box-shadow:0 2px 0 #0d0a1a}
+#menu{z-index:5;position:fixed;inset:0;background:#1b1530ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;text-align:center;box-sizing:border-box;overflow:auto}
+#menu[hidden]{display:none}
+#menu h1{margin:0;font-size:34px;color:#e8a33d}
+#menu p{margin:0;max-width:420px;line-height:1.4;font-size:15px}
+#menu button,#menu input{font:bold 18px monospace;padding:12px 16px;border:3px solid #fff3d6;background:#3a2c63;color:#fff3d6;border-radius:0;width:260px;box-sizing:border-box}
+#menu input{text-align:center;background:#fff3d6;color:#1b1530}
+#mu{width:52px;height:52px;border:4px solid #fff3d6;background:#3a2c63;color:#fff3d6;font:22px monospace;border-radius:0;align-self:center}
+#msg{color:#ffb35c;min-height:20px}
+</style></head><body>
+<div id="wrap">
+<canvas id="c" width="320" height="176"></canvas>
+<div id="pad"><div><button class="b" data-k="l">◀</button><button class="b" data-k="r">▶</button></div><button id="mu">♪</button><button class="b" data-k="j">▲</button></div>
+</div>
+<div id="menu">
+<h1>Два сапога</h1>
+<p>Лис из зависти украл сапоги Енота и разбросал их по карте. Один ведёт левый сапог, другой — правый. Идите навстречу друг другу к флагу в середине карты: когда оба у флага, откроется следующий уровень. В конце ждёт дом. Играйте с телефоном в горизонтальном положении.</p>
+<button id="bh">Создать комнату</button>
+<input id="code" inputmode="numeric" maxlength="4" placeholder="Код комнаты">
+<button id="bj">Войти по коду</button>
+<button id="bs">Играть одному (тест)</button>
+<button id="bn">Начать с первого уровня</button>
+<div id="msg"></div>
+</div>
+<div id="rot">Поверните телефон горизонтально ↻</div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+const T=16,cv=document.getElementById('c'),g=cv.getContext('2d');
+const $=id=>document.getElementById(id),msg=t=>$('msg').textContent=t;
+// ---------- Уровни собираются из кусочков. # земля, I лёд, ^ шипы, D ворота, d ворота от рычага друга, l рычаг для друга, B кнопка, P пружина, X ящик, S/T старт, E флаг, H дом
+const SG={
+s:['.......','.......','.......','.......','.S.....','#######'],
+f:['......','......','......','......','......','######'],
+k:['.........','.........','.........','.........','..^^.....','#########'],
+g:['........','........','........','........','........','###..###'],
+t:['..........','..........','..........','..##..##..','.^^^^^^^^.','##########'],
+p:['............','.....####...','............','............','..P.^^^^^...','############'],
+i:['............','............','............','............','.....^^.....','IIIIIIIIIIII'],
+h:['........','........','...l....','..###...','........','########'],
+d:['........','........','....d...','....d...','....d...','########'],
+b:['............','............','.........D..','.........D..','..X...B..D..','############'],
+m:['..............','..............','..............','..............','..............','####......####'],
+w:['.........','.....##..','.....##..','.....##..','..P..##..','#########'],
+M:['........','........','........','........','...EE...','########'],
+Z:['........','........','........','........','...HH...','########']};
+const rev=z=>[...z].reverse().join('');
+function half(a){const R=Array.from({length:11},()=>''),pl=[];let x=0;
+ for(const c of a){const q=SG[c],w=q[0].length;for(let r=0;r<11;r++)R[r]+=r<5?'.'.repeat(w):q[r-5];if(c=='m')pl.push({x0:x+64,x1:x+128});x+=w*T}
+ return{R,pl,W:x}}
+function LVL(n,a,b,fin){const A=half(a),B=half(b),md=SG[fin?'Z':'M'],X0=A.W+md[0].length*T;
+ const m=A.R.map((z,r)=>z+(r<5?'........':md[r-5])+rev(B.R[r]).replace(/S/g,'T'));
+ const pl=[...A.pl,...B.pl.map(q=>({x0:X0+B.W-q.x1-32,x1:X0+B.W-q.x0-32}))].map(q=>({...q,x:q.x0,y:160,w:32,s:.5}));
+ return{n,m,pl}}
+const LV=[
+LVL('Лесная тропа','sfkgtfkgfktgf','sfgkfktfgfktf'),
+LVL('Пружинные холмы','sfpkfwfkgpfwkf','sfwkpfgfwpkfpf'),
+LVL('Ледяной перевал','sfikgifkitgfik','sfgiktfikgifki'),
+LVL('Очередь рычагов','sfkgdfthfkgtfmf','sfhkgtfdfkgfmtf'),
+LVL('Мост и ящики','sfbkmfbgtmfwbf','sfmbkfbgmtfbwf'),
+LVL('Башни и лёд','sfwipkwigtwdkhfmf','sfwhkipwgtfdkmwf'),
+LVL('Дом','sfmkdwipbfhkgmtfwf','sfmhkwipbfdkgmtfwf',1)
+],N=LV.length;
+// ---------- Состояние
+let rem=0,sw=[],sl=null,si=0,after=null,mute=0,AC,save={},role='A',solo=false,conn=null,peer=null,lv=0,m,bx,pt,pl,door,sp,P,leverOn=false,open=false,tick=0,won=false;
+let other={lv:-1,x:0,y:0,f:1,h:0};
+const keys={l:0,r:0,j:0};
+function load(i){
+ lv=i;const d=LV[i];m=d.m.map(r=>r.split(''));bx=[];pt=[];sp=[24,148];
+ pl=(d.pl||[]).map(p=>({...p,d:1,h:8,dx:0}));leverOn=false;
+ for(let r=0;r<11;r++)for(let c=0;c<m[0].length;c++){const ch=m[r][c];
+  if(ch==(role=='A'?'S':'T'))sp=[c*T+3,r*T+4];
+  if(ch=='X')bx.push({x:c*T+1,y:r*T+2,w:14,h:14,vy:0});
+  if(ch=='B')pt.push({c,r});
+  if('STX'.includes(ch))m[r][c]='.'}
+ P={x:sp[0],y:sp[1],vx:0,vy:0,w:10,h:12,f:role=='A'?1:-1,gr:0,on:null,wasL:0};
+}
+const sol=(c,r)=>{if(c<0||c>=m[0].length)return 1;if(r<0||r>10)return 0;const h=m[r][c];return h=='#'||h=='I'||(h=='D'&&!open)||(h=='d'&&!rem)};
+const hitT=(x,y,w,h)=>{for(let r=Math.floor(y/T);r<=Math.floor((y+h-1)/T);r++)for(let c=Math.floor(x/T);c<=Math.floor((x+w-1)/T);c++)if(sol(c,r))return 1;return 0};
+const ov=(x,y,w,h,o)=>x<o.x+o.w&&x+w>o.x&&y<o.y+o.h&&y+h>o.y;
+const blockP=(x,y)=>hitT(x,y,P.w,P.h)||pl.some(r=>ov(x,y,P.w,P.h,r))||bx.some(b=>ov(x,y,P.w,P.h,b));
+const blockB=(b,o)=>hitT(b.x,b.y,14,14)||pl.some(r=>ov(b.x,b.y,14,14,r))||bx.some(q=>q!=b&&ov(b.x,b.y,14,14,q))||b.x<0||b.x>m[0].length*T-14;
+const tileAt=(x,y)=>{const r=Math.floor(y/T),c=Math.floor(x/T);return(m[r]&&m[r][c])||'.'};
+function die(){beep(120,.25);load(lv)}
+function update(){
+ tick++;
+ for(const p of pl){const o=p.x;p.x+=p.s*p.d;if(p.x>p.x1){p.x=p.x1;p.d=-1}if(p.x<p.x0){p.x=p.x0;p.d=1}p.dx=p.x-o}
+ const pd=pt.some(q=>{const r={x:q.c*T,y:q.r*T+10,w:T,h:6};return ov(P.x,P.y,P.w,P.h,r)||bx.some(b=>ov(b.x,b.y,14,14,r))});
+ open=leverOn||pd;rem=solo?1:!!(other.s&&other.s[lv]);
+ if(P.on)P.x+=P.on.dx;
+ const ax=keys.r-keys.l;if(ax)P.f=ax;
+ const ice=tileAt(P.x+5,P.y+13)=='I';
+ if(ice){P.vx+=ax*.07;P.vx*=.985;P.vx=Math.max(-1.8,Math.min(1.8,P.vx))}else P.vx=ax*1.5;
+ P.x+=P.vx;
+ for(const b of bx)if(ov(P.x,P.y,P.w,P.h,b)){b.x+=P.vx;if(blockB(b))b.x-=P.vx}
+ if(blockP(P.x,P.y)){P.x-=P.vx;P.vx=0}
+ P.x=Math.max(0,Math.min(m[0].length*T-10,P.x));
+ if(keys.j&&P.gr){P.vy=-4.6;P.gr=0;beep(440,.06)}
+ if(tileAt(P.x+5,P.y+10)=='P'&&P.vy>=0){P.vy=-6.6;P.gr=0;beep(520,.1)}
+ P.vy=Math.min(5,P.vy+.25);P.y+=P.vy;
+ if(blockP(P.x,P.y)){P.y-=P.vy;P.vy=0}
+ P.gr=blockP(P.x,P.y+1);
+ P.on=P.gr?pl.find(r=>ov(P.x,P.y+1,P.w,P.h,r)):null;
+ for(const b of bx){b.vy=Math.min(5,b.vy+.25);b.y+=b.vy;if(blockB(b)||ov(b.x,b.y,14,14,P)){b.y-=b.vy;b.vy=0}}
+ if(tileAt(P.x+5,P.y+8)=='^'||P.y>180)return die();
+ const tl=tileAt(P.x+5,P.y+6),onL=tl=='L'||tl=='l';
+ if(onL&&!P.wasL){beep(660);if(tl=='L')leverOn=!leverOn;else sw[lv]=sw[lv]?0:1}P.wasL=onL;
+ const atE=tl=='E'||tl=='H';P.atE=atE;
+ if(other.lv>lv){load(other.lv);return}
+ if(atE&&(solo||(other.h&&other.lv==lv))){
+  if(lv<N-1){beep(880,.2);load(lv+1);save[role]=lv;try{localStorage.setItem('twoboots',JSON.stringify(save))}catch(x){}if(LSTORY[lv])say(LSTORY[lv])}
+  else if(!won){won=true;beep(988,.4)}}
+ if(conn&&conn.open&&tick%3==0)conn.send({lv,x:P.x,y:P.y,f:P.f,h:atE?1:0,s:sw});
+}
+// ---------- Рисование
+const col={sky:'#4a7fd0',dirt:'#6b4423',dirt2:'#52331a',gr:'#5fb84a',ice:'#a9e4f2',ice2:'#e9fbff',gate:'#8a5a2b'};
+function boot(x,y,f,c,c2,ghost){
+ g.save();g.globalAlpha=ghost?.75:1;g.translate(Math.round(x)+5,Math.round(y));g.scale(f,1);
+ g.fillStyle=c;g.fillRect(-4,0,6,9);g.fillRect(-4,7,10,3);
+ g.fillStyle=c2;g.fillRect(-4,0,6,2);g.fillRect(-4,10,10,2);
+ g.fillStyle='#fff';g.fillRect(-1,3,1,1);g.restore();
+}
+function draw(){
+ g.fillStyle=col.sky;g.fillRect(0,0,320,176);
+ g.fillStyle='#ffffff55';for(const[cx,cy]of[[40,24],[170,40],[260,18]]){g.fillRect(cx,cy,28,6);g.fillRect(cx+6,cy-4,16,4)}
+ const cx=Math.max(0,Math.min(m[0].length*T-320,P.x+5-160));g.save();g.translate(-Math.round(cx),0);
+ for(let r=0;r<11;r++)for(let c=Math.max(0,cx/T|0);c<Math.min(m[0].length,(cx/T|0)+22);c++){const h=m[r][c],x=c*T,y=r*T;
+  if(h=='#'){g.fillStyle=col.dirt;g.fillRect(x,y,T,T);g.fillStyle=col.dirt2;g.fillRect(x+3,y+7,3,3);g.fillRect(x+10,y+3,2,2);
+   if(!(m[r-1]&&'#I'.includes(m[r-1][c]))){g.fillStyle=col.gr;g.fillRect(x,y,T,4)}}
+  else if(h=='I'){g.fillStyle=col.ice;g.fillRect(x,y,T,T);g.fillStyle=col.ice2;g.fillRect(x+2,y+2,6,2);g.fillRect(x+9,y+9,4,2)}
+  else if(h=='^'){g.fillStyle='#d9d9e8';for(let k=0;k<2;k++){g.beginPath();g.moveTo(x+k*8,y+T);g.lineTo(x+k*8+4,y+6);g.lineTo(x+k*8+8,y+T);g.fill()}}
+  else if(h=='D'){g.fillStyle=open?'#8a5a2b44':col.gate;g.fillRect(x+3,y,10,T);if(!open){g.fillStyle='#5b3a17';g.fillRect(x+7,y,2,T)}}
+  else if(h=='P'){g.fillStyle='#e33';g.fillRect(x+2,y+12,12,3);g.fillStyle='#ddd';g.fillRect(x+4,y+8,8,3);g.fillRect(x+4,y+14,8,2)}
+  else if(h=='d'){g.fillStyle=rem?'#b46bff44':'#b46bff';g.fillRect(x+3,y,10,T);if(!rem){g.fillStyle='#6b2fb5';g.fillRect(x+7,y,2,T)}}
+  else if(h=='L'||h=='l'){const on=h=='L'?leverOn:sw[lv];g.fillStyle='#555';g.fillRect(x+4,y+12,8,4);g.fillStyle='#e8a33d';g.fillRect(on?x+9:x+5,y+5,2,8);g.fillStyle=h=='l'?'#b46bff':'#d33';g.fillRect(on?x+8:x+4,y+3,4,3)}
+  else if(h=='B'){g.fillStyle=pt.length&&open?'#6f6':'#c33';g.fillRect(x+1,y+12,14,4)}
+  else if(h=='E'){g.fillStyle='#fff';g.fillRect(x+3,y,2,T);g.fillStyle='#ffd23f';g.fillRect(x+5,y+1,8,5)}
+  else if(h=='H'&&m[r][c-1]!='H'){g.fillStyle='#c9753a';g.fillRect(x-14,y-18,60,34);g.fillStyle='#8c2f2f';g.fillRect(x-18,y-26,68,10);g.fillStyle='#4a2810';g.fillRect(x+8,y-6,16,22);g.fillStyle='#ffd23f';g.fillRect(x+20,y+4,2,2)}
+ }
+ g.fillStyle='#d8d0b0';for(const p of pl){g.fillRect(p.x,p.y,p.w,p.h);g.fillStyle='#a89a6a';g.fillRect(p.x,p.y+5,p.w,3);g.fillStyle='#d8d0b0'}
+ for(const b of bx){g.fillStyle='#b07a3a';g.fillRect(b.x,b.y,14,14);g.fillStyle='#6b4423';g.fillRect(b.x,b.y,14,2);g.fillRect(b.x,b.y+12,14,2);g.fillRect(b.x+6,b.y,2,14)}
+ const mine=role=='A'?['#b5532a','#f0d9a0']:['#2f6fb5','#f0d9a0'],theirs=role=='A'?['#2f6fb5','#f0d9a0']:['#b5532a','#f0d9a0'];
+ if(other.lv==lv)boot(other.x,other.y,other.f,theirs[0],theirs[1],1);
+ boot(P.x,P.y,P.f,mine[0],mine[1]);
+ g.restore();const WW=m[0].length*T;g.fillStyle='#0008';g.fillRect(100,14,120,4);g.fillStyle='#ffd23f';g.fillRect(158,12,4,8);g.fillStyle=mine[0];g.fillRect(100+P.x/WW*116,13,4,6);if(other.lv==lv){g.fillStyle=theirs[0];g.fillRect(100+other.x/WW*116,13,4,6)}
+ g.font='bold 9px monospace';g.fillStyle='#fff';
+ const nm=LV[lv].n;
+ g.fillText((role=='A'?'Левый сапог':'Правый сапог')+' · '+(lv+1)+'/'+N+' '+nm,4,10);
+ const fr=solo?'':(other.lv<0?'друг: ждём':'');
+ g.fillText(fr,230,10);
+ if(P.atE&&!won&&!solo&&!(other.h&&other.lv==lv))g.fillText('Ждём друга у выхода...',100,172);
+ if(won){g.fillStyle='#000a';g.fillRect(30,50,260,70);g.fillStyle='#ffd23f';g.font='bold 14px monospace';g.fillText('Последний уровень пройден!',70,78);g.font='9px monospace';g.fillStyle='#fff';g.fillText('Продолжение следует...',100,100)}
+}
+// ---------- Истории, звук
+const INTRO=[
+['Рассказчик','В Лесной долине жил Енот.\nУ него были волшебные сапоги.'],
+['Енот','Эти сапоги всегда находят\nдорогу домой.'],
+['Панда','Я увидела, как ты танцуешь\nв них на ярмарке, и пропала.'],
+['Енот','А я пропал в тот миг,\nкогда ты засмеялась.'],
+['Рассказчик','Но Лис давно любил Панду.\nОна выбрала не его.'],
+['Лис','Всё из-за этих сапог!\nБез них он никто.'],
+['Рассказчик','Ночью Лис украл сапоги\nи унёс их в разные края.'],
+['Рассказчик','Левый сапог он спрятал на западе,\nправый на востоке.'],
+['Панда','Сапоги, идите на мой голос!\nЯ жду вас дома, посередине.'],
+['Рассказчик','Сапоги ожили. Им нужно пройти\nдлинный путь и встретиться.']];
+const LSTORY={1:[['Лис','Холмы-пружины моя работа.\nПрыгайте, пока я добрый.']],
+2:[['Енот','Не бойтесь льда, сапоги!\nМы совсем близко.']],
+3:[['Лис','Ворота заперты так, что откроет\nих только друг. Попробуйте.']],
+4:[['Панда','Я слышу вас! Мост качается,\nно вы уже рядом.']],
+5:[['Лис','Башни мой любимый путь.\nМожет, сдадитесь?']],
+6:[['Панда','Вот наш дом! Идите к двери\nвместе, вы почти дома.']]};
+function say(a,f){sl=a;si=0;after=f}
+function adv(){si++;beep(300,.04);if(si>=sl.length){const f=after;sl=null;after=null;f&&f()}}
+function beep(f,d=.08,v=.05){if(mute)return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),q=AC.createGain();o.type='square';o.frequency.value=f;q.gain.value=v;o.connect(q);q.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(x){}}
+const mel=[262,330,392,330,294,349,440,349];let mi=0;setInterval(()=>{if(m&&!sl&&!won)beep(mel[mi++%8],.2,.015)},320);
+function face(x,y,k){const c={'Енот':'#8d8d9a','Панда':'#f5f5f5','Лис':'#e8782a'}[k];
+ g.fillStyle=k=='Панда'?'#222':c;g.fillRect(x,y,5,5);g.fillRect(x+19,y,5,5);g.fillStyle=c;g.fillRect(x+1,y+3,22,19);
+ g.fillStyle='#222';if(k=='Енот')g.fillRect(x+1,y+8,22,6);if(k=='Панда'){g.fillRect(x+4,y+8,6,6);g.fillRect(x+14,y+8,6,6)}
+ if(k=='Лис'){g.fillStyle='#fff';g.fillRect(x+1,y+15,7,7);g.fillRect(x+16,y+15,7,7)}
+ g.fillStyle=k=='Лис'?'#111':'#fff';g.fillRect(x+6,y+9,2,3);g.fillRect(x+16,y+9,2,3);g.fillStyle='#111';g.fillRect(x+10,y+16,4,3)}
+function story(){const[k,t]=sl[si],n=k=='Рассказчик',x0=n?12:42;g.fillStyle='#000d';g.fillRect(0,96,320,80);if(!n)face(8,108,k);g.fillStyle='#ffd23f';g.font='bold 10px monospace';g.fillText(n?'':k,x0,112);
+ g.fillStyle='#fff';g.font='10px monospace';t.split('\n').forEach((z,i)=>g.fillText(z,x0,(n?118:127)+i*13));g.fillStyle='#aaa';g.font='8px monospace';g.fillText('нажмите, чтобы продолжить',170,170)}
+cv.addEventListener('pointerdown',()=>{if(sl)adv()});
+// ---------- Цикл
+let last=0,acc=0;
+function loop(ts){acc+=Math.min(ts-last,100);last=ts;while(acc>16.67){if(m&&!won&&!sl)update();acc-=16.67}if(m){draw();if(sl)story()}requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+// ---------- Управление
+document.querySelectorAll('.b').forEach(b=>{const k=b.dataset.k;
+ const on=v=>ev=>{ev.preventDefault();if(v&&sl)adv();keys[k]=v;b.classList.toggle('on',v)};
+ b.addEventListener('pointerdown',on(1));['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,on(0)));
+ b.addEventListener('contextmenu',e=>e.preventDefault())});
+const km={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'j',' ':'j',a:'l',d:'r',w:'j'};
+addEventListener('keydown',e=>{if(sl&&(km[e.key]||e.key=='Enter')){adv();return}if(km[e.key]){keys[km[e.key]]=1;e.preventDefault()}});
+addEventListener('keyup',e=>{if(km[e.key])keys[km[e.key]]=0});
+// ---------- Онлайн (PeerJS, соединение напрямую по коду комнаты)
+function begin(){$('menu').hidden=true;try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(x){}won=false;sw=Array(N+1).fill(0);other={lv:-1,x:0,y:0,f:1,h:0};try{save=JSON.parse(localStorage.getItem('twoboots'))||{}}catch(x){save={}}const s=Math.min(save[role]||0,N-1);load(s);if(!s)say(INTRO)}
+function link(c){conn=c;
+ c.on('open',begin);
+ c.on('data',d=>{other=d});
+ c.on('close',()=>{conn=null;m=null;$('menu').hidden=false;msg('Друг отключился.')})}
+function mk(id){if(typeof Peer=='undefined'){msg('Не загрузилась библиотека онлайна. Проверьте интернет.');return null}
+ const p=new Peer(id);p.on('error',e=>msg('Ошибка: '+e.type+(e.type=='peer-unavailable'?' (неверный код)':'')));return p}
+$('bh').onclick=()=>{role='A';solo=false;const code=String(1000+Math.floor(Math.random()*9000));
+ peer=mk('twoboots-'+code);if(!peer)return;
+ peer.on('open',()=>msg('Код комнаты: '+code+'. Скажите его другу.'));
+ peer.on('connection',link)};
+$('bj').onclick=()=>{const code=$('code').value.trim();if(code.length<4)return msg('Введите 4 цифры кода.');
+ role='B';solo=false;peer=mk();if(!peer)return;msg('Подключаемся...');
+ peer.on('open',()=>link(peer.connect('twoboots-'+code,{reliable:true})))};
+$('mu').onclick=()=>{mute=!mute;$('mu').textContent=mute?'✕':'♪'};
+$('bn').onclick=()=>{try{localStorage.removeItem('twoboots')}catch(x){}msg('Прогресс сброшен.')};
+$('bs').onclick=()=>{role='A';solo=true;begin()};
+</script></body></html>
