@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#10162f">
+<title>MYSTIC ISLAND — Тайны острова</title>
+<style>
+:root{--bg:#10162f;--panel:#1b2547;--gold:#ffd66b;--cyan:#76e7ed;--pink:#ff8ec7;--text:#f7f5ff}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:radial-gradient(ellipse at 50% 0%,#293b70 0,#151d3c 48%,#0c1228 100%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+button,input{font:inherit}button{border:0;cursor:pointer;color:#18203d;font-weight:900;border-radius:14px;padding:12px 16px;background:linear-gradient(135deg,#ffe99b,#ffbf54);box-shadow:0 4px 0 #b97935,0 8px 20px #0005;transition:transform .12s}button:active{transform:translateY(3px);box-shadow:0 1px 0 #b97935}button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+input{background:#0e1630;color:white;border:1px solid #6575a8;border-radius:13px;padding:13px;text-align:center;text-transform:uppercase;letter-spacing:3px;min-width:0;width:100%;outline:none}
+#app{height:100dvh;width:100%;display:flex;flex-direction:column;padding:10px;gap:9px;max-width:1500px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px}
+.logo{font-size:clamp(17px,2.5vw,27px);font-weight:1000;letter-spacing:2px;color:var(--gold);text-shadow:0 2px 15px #ffc75a66}.logo small{display:block;font-size:9px;letter-spacing:4px;color:#b8c8f5;font-weight:700}
+.pill{background:#202d55;border:1px solid #536694;border-radius:99px;padding:7px 12px;font-size:12px;color:#dce7ff;white-space:nowrap}
+#lobby{margin:auto;width:min(560px,100%);max-height:90%;overflow:auto;background:linear-gradient(145deg,#253563,#172143);border:1px solid #7188bd;border-radius:25px;padding:clamp(18px,4vw,34px);box-shadow:0 25px 80px #0008;text-align:center}
+.hero{font-size:clamp(40px,8vw,76px);filter:drop-shadow(0 8px 14px #0008);margin:8px}
+h1{font-size:clamp(25px,5vw,42px);margin:0;color:var(--gold);letter-spacing:2px} .sub{color:#c4d4ff;margin:6px 0 22px}
+.lobbygrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lobbycard{background:#101a38;border:1px solid #526a9f;border-radius:17px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.lobbycard h3{margin:0;font-size:15px}.muted{color:#aab9df;font-size:12px;line-height:1.5}.joinrow{display:flex;gap:7px;align-items:center}
+#game{display:none;flex:1;min-height:0;gap:9px;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.players{display:flex;gap:8px;min-width:0;flex:1}.player{background:#202c52;border:1px solid #546a9a;border-radius:13px;padding:7px 11px;display:flex;align-items:center;gap:8px;min-width:0;flex:1}.player.active{border-color:var(--gold);box-shadow:0 0 16px #ffd66b44}.avatar{font-size:22px}.pname{font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pstat{font-size:10px;color:#b8c8ef}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:9px;flex:1;min-height:0}
+.boardwrap{position:relative;min-width:0;min-height:0;background:linear-gradient(145deg,#1d674f,#154a49 65%,#173d50);border:2px solid #7dd5b0;border-radius:19px;padding:9px;box-shadow:inset 0 0 40px #071d2788,0 10px 25px #0005;overflow:hidden}
+.boardwrap:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 15% 20%,#b8f2a922 0 2px,transparent 3px),radial-gradient(circle at 70% 70%,#b8f2a922 0 2px,transparent 3px);background-size:35px 35px;pointer-events:none}
+#board{height:100%;width:100%;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:clamp(2px,.5vw,6px);position:relative}
+.cell{position:relative;border-radius:8px;background:linear-gradient(145deg,#f4d98c,#c99b55);border:1px solid #ffe6a0;box-shadow:inset 0 -4px 0 #936b3f,0 2px 4px #0018;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#49351e;min-width:0;min-height:0}
+.cell:nth-child(5n){background:linear-gradient(145deg,#a8e7d4,#53b8a3);border-color:#c4ffea;box-shadow:inset 0 -4px 0 #398b7e,0 2px 4px #0018}
+.cell.special{background:linear-gradient(145deg,#d5b5ff,#9165cb);border-color:#ead5ff;box-shadow:inset 0 -4px 0 #67429b,0 2px 4px #0018}
+.cell.finish{background:linear-gradient(145deg,#ffe58b,#f28c55);border-color:#fff0ad}
+.num{position:absolute;top:2px;left:4px;font-size:clamp(7px,.8vw,10px);font-weight:1000;opacity:.7}
+.tileicon{font-size:clamp(12px,2vw,25px);line-height:1}
+.tokens{position:absolute;bottom:2px;display:flex;gap:2px}.token{font-size:clamp(11px,1.8vw,20px);filter:drop-shadow(0 2px 2px #0008)}
+.side{display:flex;flex-direction:column;gap:8px;min-height:0}
+.box{background:linear-gradient(145deg,#26365f,#1a2548);border:1px solid #536a9b;border-radius:16px;padding:11px;box-shadow:0 5px 15px #0003}
+.turntitle{font-size:12px;color:#b9c9ef;font-weight:800}.dice{font-size:clamp(42px,6vw,65px);text-align:center;line-height:1.2;filter:drop-shadow(0 5px 5px #0006);margin:3px}.roll{width:100%;font-size:14px}.status{font-size:12px;line-height:1.4;color:#e5edff;min-height:34px;margin-top:7px}
+.log{overflow:auto;flex:1;min-height:45px;font-size:11px;color:#c6d3f5;line-height:1.5}.log div{border-bottom:1px solid #ffffff12;padding:4px 0}
+#roomCode{font-weight:1000;color:var(--gold);letter-spacing:2px}
+.cardpop{position:fixed;inset:0;background:#050a1dcc;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+.card{width:min(420px,100%);background:linear-gradient(145deg,#3d3472,#20294f);border:2px solid #d6b4ff;border-radius:24px;padding:25px;text-align:center;box-shadow:0 20px 80px #000b}
+.card .big{font-size:55px}.card h2{color:#ffe18a;margin:8px}.card p{font-size:17px;line-height:1.5}.card button{margin-top:10px;min-width:140px}
+#toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#0b1430;border:1px solid #8297ca;border-radius:12px;padding:10px 16px;font-size:12px;display:none;z-index:10;box-shadow:0 5px 20px #0008}
+.footer{font-size:10px;color:#9fb1dc;text-align:center}
+@media (orientation:portrait){#app:before{content:"Поверни телефон горизонтально ↻";position:fixed;inset:0;background:#10162f;z-index:20;display:grid;place-items:center;text-align:center;font-size:23px;font-weight:900;color:#ffe18a;padding:35px} }
+@media(max-height:520px){#app{padding:6px;gap:5px}header{min-height:30px}.main{grid-template-columns:minmax(0,1fr) 190px;gap:6px}.box{padding:7px}.player{padding:4px 8px}.boardwrap{padding:6px}}
+@media(max-width:650px){.main{grid-template-columns:minmax(0,1fr) 150px}.pill{font-size:10px;padding:6px 8px}.lobbygrid{grid-template-columns:1fr}.boardwrap{padding:5px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="logo">✦ MYSTIC ISLAND <small>ТАЙНЫ ОСТРОВА</small></div><div class="pill">🌴 ПРИКЛЮЧЕНИЕ НА ДВОИХ</div></header>
+<section id="lobby">
+ <div class="hero">🏝️✨</div><h1>MYSTIC ISLAND</h1><div class="sub">Пройди путь через 50 загадочных клеток!</div>
+ <div class="lobbygrid">
+  <div class="lobbycard"><h3>🌟 СОЗДАТЬ КОМНАТУ</h3><div class="muted">Создай игру и поделись кодом с другом.</div><button id="createBtn">СОЗДАТЬ ИГРУ</button></div>
+  <div class="lobbycard"><h3>🧭 ВОЙТИ В КОМНАТУ</h3><div class="muted">Введи код, который прислал первый игрок.</div><div class="joinrow"><input id="codeInput" maxlength="6" placeholder="КОД"><button id="joinBtn">ВОЙТИ</button></div></div>
+ </div>
+ <p class="muted" style="margin-top:18px">Игра для двух игроков. Каждый подключается со своего устройства.</p>
+ <div class="footer">Для сетевой игры сначала настрой Firebase по инструкции в конце файла.</div>
+</section>
+<section id="game">
+ <div class="topbar"><div class="players" id="players"></div><div class="pill">КОД: <span id="roomCode">------</span></div></div>
+ <div class="main">
+  <div class="boardwrap"><div id="board"></div></div>
+  <aside class="side">
+   <div class="box"><div class="turntitle" id="turnTitle">ОЖИДАНИЕ ИГРОКА</div><div class="dice" id="dice">🎲</div><button class="roll" id="rollBtn" disabled>БРОСИТЬ КУБИК</button><div class="status" id="status">Подключаемся к острову...</div></div>
+   <div class="box" style="display:flex;flex-direction:column;min-height:0;flex:1"><div class="turntitle">📜 ИСТОРИЯ ПРИКЛЮЧЕНИЯ</div><div class="log" id="log"></div></div>
+   <button id="leaveBtn" style="background:linear-gradient(135deg,#ffb0ba,#f1788b);padding:9px">ВЫЙТИ ИЗ КОМНАТЫ</button>
+  </aside>
+ </div>
+</section>
+<div class="footer">MYSTIC ISLAND • Бросай кубик, открывай тайны и доберись до финиша!</div>
+</div>
+<div class="cardpop" id="cardpop"><div class="card"><div class="big" id="cardIcon">🃏</div><h2 id="cardTitle">КАРТОЧКА</h2><p id="cardText"></p><button id="cardOk">ПОНЯТНО!</button></div></div>
+<div id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+// 1) Вставь сюда конфигурацию своего Firebase-проекта (инструкция в конце файла).
+const firebaseConfig = {
+  apiKey: "AIzaSyCsd1qyoP0dXXlZ-D6zu37sjky-nU8e-e8",
+  authDomain: "mysticisland-73994.firebaseapp.com",
+  databaseURL: "https://mysticisland-73994-default-rtdb.firebaseio.com",
+  projectId: "mysticisland-73994",
+  storageBucket: "mysticisland-73994.firebasestorage.app",
+  messagingSenderId: "373005264788",
+  appId: "1:373005264788:web:3c2e81dd1026f2f37e9181"
+};
+const $ = id => document.getElementById(id);
+const icons = ["🌴","💎","🗿","🌺","🦜","🧭","🐚","🌋","🏝️","⭐"];
+const tasks = [
+ ["🦜","ПОПУГАЙ-ПОВТОРЮШКА","Назови три вещи, которые можно найти на острове. Если справился — шаг вперёд!","move",1],
+ ["💎","СИЯНИЕ КРИСТАЛЛА","Ты нашёл волшебный кристалл! Передвинься ещё на 2 клетки.","move",2],
+ ["🌊","ВОЛНА УДАЧИ","Морская волна несёт тебя вперёд на 3 клетки!","move",3],
+ ["🐢","ЧЕРЕПАШИЙ ШАГ","Черепашка просит передышку. Пропусти следующий ход.","skip",1],
+ ["🗺️","СТАРАЯ КАРТА","Карта показывает короткий путь. Перейди на 2 клетки вперёд.","move",2],
+ ["🌪️","ВЕТЕР ПЕРЕМЕН","Ветер закружил тебя! Вернись на 2 клетки назад.","move",-2],
+ ["🧩","ЗАГАДКА ХРАНИТЕЛЯ","Реши загадку: что становится мокрым, пока сушит? Ответ: полотенце. Молодец — шаг вперёд!","move",1],
+ ["🍍","АНАНАСОВЫЙ ПРИЗ","Ты нашёл вкусный запас! Ничего не теряешь — просто отдохни.","none",0],
+ ["🦀","КРАБ-ВОРОВАЙКА","Краб утащил один шаг. Вернись на клетку назад.","move",-1],
+ ["✨","МАГИЯ ОСТРОВА","Волшебство помогает! Брось кубик ещё раз в следующий ход.","bonus",1]
+];
+let app,db,auth,uid,roomRef,roomId,myRole=null,roomData=null,unsub=null,waitingCard=false;
+function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2600)}
+function log(t){const d=document.createElement("div");d.textContent="• "+t;$("log").prepend(d)}
+function configured(){return firebaseConfig.apiKey!=="ВСТАВЬ_API_KEY"&&firebaseConfig.projectId!=="ВСТАВЬ_PROJECT_ID"}
+async function initFirebase(){
+ if(!configured())throw new Error("Сначала добавь настройки Firebase в начало скрипта — смотри инструкцию в конце HTML.");
+ if(!app){app=firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.database()}
+ if(!auth.currentUser)await auth.signInAnonymously();
+ uid=auth.currentUser.uid;
+}
+function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function playerName(role){return role===1?"Игрок 1":"Игрок 2"}
+function render(){
+ if(!roomData)return;
+ const ps=roomData.players||{};
+ $("players").innerHTML=[1,2].map(n=>{const p=ps[n];return `<div class="player ${roomData.turn===n?"active":""}"><span class="avatar">${n===1?"🧙":"🧝"}</span><div style="min-width:0"><div class="pname">${p?.name||"Ожидаем..."}</div><div class="pstat">${p?`Клетка ${p.pos+1} / 50`:"Не подключён"}</div></div></div>`}).join("");
+ $("turnTitle").textContent=roomData.winner?(roomData.winner===myRole?"ТЫ ПОБЕДИЛ!":"ПОБЕДИЛ СОПЕРНИК"):roomData.turn===myRole?"ТВОЙ ХОД":"ХОД СОПЕРНИКА";
+ $("rollBtn").disabled=!!roomData.winner||roomData.turn!==myRole||!ps[1]||!ps[2]||waitingCard;
+ $("status").textContent=roomData.winner?(roomData.winner===myRole?"Ты первым добрался до сокровища!":"Друг добрался до сокровища первым!"):(ps[1]&&ps[2]?(roomData.turn===myRole?"Бросай кубик и исследуй остров!":"Соперник делает ход..."):"Ожидаем второго игрока...");
+ $("dice").textContent=roomData.lastDice?["⚀","⚁","⚂","⚃","⚄","⚅"][roomData.lastDice-1]:"🎲";
+ $("board").innerHTML="";
+ for(let i=0;i<50;i++){
+  const cell=document.createElement("div");cell.className="cell"+([7,14,21,28,35,42].includes(i)?" special":"")+(i===49?" finish":"");
+  const a=ps[1]?.pos===i,b=ps[2]?.pos===i;
+  const icon=i===0?"🚩":i===49?"🏆":([7,14,21,28,35,42].includes(i)? "🃏":icons[(i*7+3)%icons.length]);
+  cell.innerHTML=`<span class="num">${i+1}</span><span class="tileicon">${icon}</span><span class="tokens">${a?'<span class="token">🧙</span>':""}${b?'<span class="token">🧝</span>':""}</span>`;
+  $("board").appendChild(cell);
+ }
+ if(roomData.winner){$("rollBtn").textContent="ИГРА ОКОНЧЕНА";$("rollBtn").disabled=true}else $("rollBtn").textContent="БРОСИТЬ КУБИК";
+}
+async function createRoom(){
+ try{await initFirebase();myRole=1;roomId=code();roomRef=db.ref("mysticRooms/"+roomId);
+ const data={players:{1:{uid,name:"Игрок 1",pos:0,skip:0},2:null},turn:1,lastDice:0,winner:null,createdAt:Date.now(),feed:["Игрок 1 отправился исследовать остров!"]};
+ await roomRef.set(data);enterGame();}catch(e){toast(e.message)}
+}
+async function joinRoom(){
+ const c=$("codeInput").value.trim().toUpperCase();if(c.length!==6){toast("Код должен состоять из 6 символов");return}
+ try{await initFirebase();roomId=c;roomRef=db.ref("mysticRooms/"+roomId);const snap=await roomRef.get();if(!snap.exists()){toast("Комната с таким кодом не найдена");return}
+ const d=snap.val();if(d.players && d.players[2]){toast("В этой комнате уже два игрока");return}
+ myRole=2;await roomRef.child("players/2").set({uid,name:"Игрок 2",pos:0,skip:0});await roomRef.child("feed").transaction(v=>(v||[]).concat("Игрок 2 присоединился к острову!").slice(-30));enterGame();
+ }catch(e){toast(e.message)}
+}
+function enterGame(){
+ $("lobby").style.display="none";$("game").style.display="flex";$("roomCode").textContent=roomId;
+ if(unsub)roomRef.off("value",unsub);
+ unsub=snap=>{roomData=snap.val();if(!roomData){toast("Комната закрыта");return}render();const feed=roomData.feed||[];$("log").innerHTML=feed.slice().reverse().map(x=>`<div>• ${escapeHtml(x)}</div>`).join("");};
+ roomRef.on("value",unsub);
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function updateFeed(message){await roomRef.child("feed").transaction(v=>(v||[]).concat(message).slice(-30))}
+async function roll(){
+ if(!roomData||roomData.turn!==myRole||roomData.winner||waitingCard)return;
+ const p=roomData.players[myRole];if(!p)return;
+ if(p.skip>0){await roomRef.child("players/"+myRole+"/skip").set(p.skip-1);await updateFeed(playerName(myRole)+" пропускает ход.");await roomRef.child("turn").set(myRole===1?2:1);return}
+ const n=1+Math.floor(Math.random()*6);let pos=Math.min(49,p.pos+n);
+ await roomRef.child("lastDice").set(n);await roomRef.child("players/"+myRole+"/pos").set(pos);
+ await updateFeed(playerName(myRole)+" выбрасывает "+n+" и приходит на клетку "+(pos+1)+".");
+ if(pos>=49){await roomRef.child("winner").set(myRole);await updateFeed(playerName(myRole)+" нашёл главное сокровище и победил!");return}
+ const special=[7,14,21,28,35,42].includes(pos);
+ if(special){const t=tasks[Math.floor(Math.random()*tasks.length)];waitingCard=true;$("rollBtn").disabled=true;$("cardIcon").textContent=t[0];$("cardTitle").textContent=t[1];$("cardText").textContent=t[2];$("cardpop").style.display="flex";window.pendingTask=t;}
+ else await roomRef.child("turn").set(myRole===1?2:1);
+}
+async function closeCard(){
+ $("cardpop").style.display="none";const t=window.pendingTask;window.pendingTask=null;waitingCard=false;
+ if(t&&t[3]==="move"){const p=roomData.players[myRole];const pos=Math.max(0,Math.min(49,p.pos+t[4]));await roomRef.child("players/"+myRole+"/pos").set(pos);await updateFeed(playerName(myRole)+" выполняет карту: "+t[1]+". Новая клетка: "+(pos+1)+".");if(pos>=49){await roomRef.child("winner").set(myRole);return}}
+ if(t&&t[3]==="skip"){await roomRef.child("players/"+myRole+"/skip").set(1);await updateFeed(playerName(myRole)+" должен пропустить следующий ход.")}
+ if(t&&t[3]==="bonus")await updateFeed("На следующем ходу "+playerName(myRole)+" ждёт бонус!");
+ await roomRef.child("turn").set(myRole===1?2:1);
+}
+async function leave(){if(roomRef&&myRole){try{if(myRole===1)await roomRef.remove();else await roomRef.child("players/2").set(null)}catch(e){}}
+ if(unsub&&roomRef)roomRef.off("value",unsub);roomRef=null;roomData=null;myRole=null;roomId=null;unsub=null;waitingCard=false;$("game").style.display="none";$("lobby").style.display="block";$("codeInput").value="";}
+$("createBtn").onclick=createRoom;$("joinBtn").onclick=joinRoom;$("rollBtn").onclick=roll;$("cardOk").onclick=closeCard;$("leaveBtn").onclick=leave;
+$("codeInput").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""));
+</script>
+</body>
+</html>
