@@ -1,227 +1,181 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>Два сапога</title>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#10162f">
+<title>MYSTIC ISLAND — Тайны острова</title>
 <style>
-html,body{margin:0;height:100%;background:#1b1530;color:#fff3d6;font-family:"Courier New",monospace;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
-#wrap{position:fixed;inset:0}
-#rot{display:none;position:fixed;inset:0;background:#1b1530;z-index:9;align-items:center;justify-content:center;text-align:center;font-size:22px;padding:24px}
-@media (orientation:portrait){#rot{display:flex}}
-canvas{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;background:#14101f}
-#pad{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;box-sizing:border-box;padding:8px 20px 14px;pointer-events:none;z-index:2}
-#pad>*{pointer-events:auto}
-#pad div{display:flex;gap:12px}
-.b{opacity:.7;width:74px;height:74px;border:4px solid #fff3d6;background:#3a2c63;color:#fff3d6;font:bold 34px monospace;border-radius:0;box-shadow:0 6px 0 #0d0a1a}
-.b:active,.b.on{background:#e8a33d;color:#2b1a05;transform:translateY(4px);box-shadow:0 2px 0 #0d0a1a}
-#menu{z-index:5;position:fixed;inset:0;background:#1b1530ee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:18px;text-align:center;box-sizing:border-box;overflow:auto}
-#menu[hidden]{display:none}
-#menu h1{margin:0;font-size:34px;color:#e8a33d}
-#menu p{margin:0;max-width:420px;line-height:1.4;font-size:15px}
-#menu button,#menu input{font:bold 18px monospace;padding:12px 16px;border:3px solid #fff3d6;background:#3a2c63;color:#fff3d6;border-radius:0;width:260px;box-sizing:border-box}
-#menu input{text-align:center;background:#fff3d6;color:#1b1530}
-#mu{width:52px;height:52px;border:4px solid #fff3d6;background:#3a2c63;color:#fff3d6;font:22px monospace;border-radius:0;align-self:center}
-#msg{color:#ffb35c;min-height:20px}
-</style></head><body>
-<div id="wrap">
-<canvas id="c" width="320" height="176"></canvas>
-<div id="pad"><div><button class="b" data-k="l">◀</button><button class="b" data-k="r">▶</button></div><button id="mu">♪</button><button class="b" data-k="j">▲</button></div>
+:root{--bg:#10162f;--panel:#1b2547;--gold:#ffd66b;--cyan:#76e7ed;--pink:#ff8ec7;--text:#f7f5ff}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;background:radial-gradient(ellipse at 50% 0%,#293b70 0,#151d3c 48%,#0c1228 100%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden}
+button,input{font:inherit}button{border:0;cursor:pointer;color:#18203d;font-weight:900;border-radius:14px;padding:12px 16px;background:linear-gradient(135deg,#ffe99b,#ffbf54);box-shadow:0 4px 0 #b97935,0 8px 20px #0005;transition:transform .12s}button:active{transform:translateY(3px);box-shadow:0 1px 0 #b97935}button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+input{background:#0e1630;color:white;border:1px solid #6575a8;border-radius:13px;padding:13px;text-align:center;text-transform:uppercase;letter-spacing:3px;min-width:0;width:100%;outline:none}
+#app{height:100dvh;width:100%;display:flex;flex-direction:column;padding:10px;gap:9px;max-width:1500px;margin:auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px}
+.logo{font-size:clamp(17px,2.5vw,27px);font-weight:1000;letter-spacing:2px;color:var(--gold);text-shadow:0 2px 15px #ffc75a66}.logo small{display:block;font-size:9px;letter-spacing:4px;color:#b8c8f5;font-weight:700}
+.pill{background:#202d55;border:1px solid #536694;border-radius:99px;padding:7px 12px;font-size:12px;color:#dce7ff;white-space:nowrap}
+#lobby{margin:auto;width:min(560px,100%);max-height:90%;overflow:auto;background:linear-gradient(145deg,#253563,#172143);border:1px solid #7188bd;border-radius:25px;padding:clamp(18px,4vw,34px);box-shadow:0 25px 80px #0008;text-align:center}
+.hero{font-size:clamp(40px,8vw,76px);filter:drop-shadow(0 8px 14px #0008);margin:8px}
+h1{font-size:clamp(25px,5vw,42px);margin:0;color:var(--gold);letter-spacing:2px} .sub{color:#c4d4ff;margin:6px 0 22px}
+.lobbygrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.lobbycard{background:#101a38;border:1px solid #526a9f;border-radius:17px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.lobbycard h3{margin:0;font-size:15px}.muted{color:#aab9df;font-size:12px;line-height:1.5}.joinrow{display:flex;gap:7px;align-items:center}
+#game{display:none;flex:1;min-height:0;gap:9px;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.players{display:flex;gap:8px;min-width:0;flex:1}.player{background:#202c52;border:1px solid #546a9a;border-radius:13px;padding:7px 11px;display:flex;align-items:center;gap:8px;min-width:0;flex:1}.player.active{border-color:var(--gold);box-shadow:0 0 16px #ffd66b44}.avatar{font-size:22px}.pname{font-size:12px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pstat{font-size:10px;color:#b8c8ef}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:9px;flex:1;min-height:0}
+.boardwrap{position:relative;min-width:0;min-height:0;background:linear-gradient(145deg,#1d674f,#154a49 65%,#173d50);border:2px solid #7dd5b0;border-radius:19px;padding:9px;box-shadow:inset 0 0 40px #071d2788,0 10px 25px #0005;overflow:hidden}
+.boardwrap:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 15% 20%,#b8f2a922 0 2px,transparent 3px),radial-gradient(circle at 70% 70%,#b8f2a922 0 2px,transparent 3px);background-size:35px 35px;pointer-events:none}
+#board{height:100%;width:100%;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:clamp(2px,.5vw,6px);position:relative}
+.cell{position:relative;border-radius:8px;background:linear-gradient(145deg,#f4d98c,#c99b55);border:1px solid #ffe6a0;box-shadow:inset 0 -4px 0 #936b3f,0 2px 4px #0018;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#49351e;min-width:0;min-height:0}
+.cell:nth-child(5n){background:linear-gradient(145deg,#a8e7d4,#53b8a3);border-color:#c4ffea;box-shadow:inset 0 -4px 0 #398b7e,0 2px 4px #0018}
+.cell.special{background:linear-gradient(145deg,#d5b5ff,#9165cb);border-color:#ead5ff;box-shadow:inset 0 -4px 0 #67429b,0 2px 4px #0018}
+.cell.finish{background:linear-gradient(145deg,#ffe58b,#f28c55);border-color:#fff0ad}
+.num{position:absolute;top:2px;left:4px;font-size:clamp(7px,.8vw,10px);font-weight:1000;opacity:.7}
+.tileicon{font-size:clamp(12px,2vw,25px);line-height:1}
+.tokens{position:absolute;bottom:2px;display:flex;gap:2px}.token{font-size:clamp(11px,1.8vw,20px);filter:drop-shadow(0 2px 2px #0008)}
+.side{display:flex;flex-direction:column;gap:8px;min-height:0}
+.box{background:linear-gradient(145deg,#26365f,#1a2548);border:1px solid #536a9b;border-radius:16px;padding:11px;box-shadow:0 5px 15px #0003}
+.turntitle{font-size:12px;color:#b9c9ef;font-weight:800}.dice{font-size:clamp(42px,6vw,65px);text-align:center;line-height:1.2;filter:drop-shadow(0 5px 5px #0006);margin:3px}.roll{width:100%;font-size:14px}.status{font-size:12px;line-height:1.4;color:#e5edff;min-height:34px;margin-top:7px}
+.log{overflow:auto;flex:1;min-height:45px;font-size:11px;color:#c6d3f5;line-height:1.5}.log div{border-bottom:1px solid #ffffff12;padding:4px 0}
+#roomCode{font-weight:1000;color:var(--gold);letter-spacing:2px}
+.cardpop{position:fixed;inset:0;background:#050a1dcc;display:none;align-items:center;justify-content:center;padding:18px;z-index:5}
+.card{width:min(420px,100%);background:linear-gradient(145deg,#3d3472,#20294f);border:2px solid #d6b4ff;border-radius:24px;padding:25px;text-align:center;box-shadow:0 20px 80px #000b}
+.card .big{font-size:55px}.card h2{color:#ffe18a;margin:8px}.card p{font-size:17px;line-height:1.5}.card button{margin-top:10px;min-width:140px}
+#toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:#0b1430;border:1px solid #8297ca;border-radius:12px;padding:10px 16px;font-size:12px;display:none;z-index:10;box-shadow:0 5px 20px #0008}
+.footer{font-size:10px;color:#9fb1dc;text-align:center}
+@media (orientation:portrait){#app:before{content:"Поверни телефон горизонтально ↻";position:fixed;inset:0;background:#10162f;z-index:20;display:grid;place-items:center;text-align:center;font-size:23px;font-weight:900;color:#ffe18a;padding:35px} }
+@media(max-height:520px){#app{padding:6px;gap:5px}header{min-height:30px}.main{grid-template-columns:minmax(0,1fr) 190px;gap:6px}.box{padding:7px}.player{padding:4px 8px}.boardwrap{padding:6px}}
+@media(max-width:650px){.main{grid-template-columns:minmax(0,1fr) 150px}.pill{font-size:10px;padding:6px 8px}.lobbygrid{grid-template-columns:1fr}.boardwrap{padding:5px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="logo">✦ MYSTIC ISLAND <small>ТАЙНЫ ОСТРОВА</small></div><div class="pill">🌴 ПРИКЛЮЧЕНИЕ НА ДВОИХ</div></header>
+<section id="lobby">
+ <div class="hero">🏝️✨</div><h1>MYSTIC ISLAND</h1><div class="sub">Пройди путь через 50 загадочных клеток!</div>
+ <div class="lobbygrid">
+  <div class="lobbycard"><h3>🌟 СОЗДАТЬ КОМНАТУ</h3><div class="muted">Создай игру и поделись кодом с другом.</div><button id="createBtn">СОЗДАТЬ ИГРУ</button></div>
+  <div class="lobbycard"><h3>🧭 ВОЙТИ В КОМНАТУ</h3><div class="muted">Введи код, который прислал первый игрок.</div><div class="joinrow"><input id="codeInput" maxlength="6" placeholder="КОД"><button id="joinBtn">ВОЙТИ</button></div></div>
+ </div>
+ <p class="muted" style="margin-top:18px">Игра для двух игроков. Каждый подключается со своего устройства.</p>
+ <div class="footer">Для сетевой игры сначала настрой Firebase по инструкции в конце файла.</div>
+</section>
+<section id="game">
+ <div class="topbar"><div class="players" id="players"></div><div class="pill">КОД: <span id="roomCode">------</span></div></div>
+ <div class="main">
+  <div class="boardwrap"><div id="board"></div></div>
+  <aside class="side">
+   <div class="box"><div class="turntitle" id="turnTitle">ОЖИДАНИЕ ИГРОКА</div><div class="dice" id="dice">🎲</div><button class="roll" id="rollBtn" disabled>БРОСИТЬ КУБИК</button><div class="status" id="status">Подключаемся к острову...</div></div>
+   <div class="box" style="display:flex;flex-direction:column;min-height:0;flex:1"><div class="turntitle">📜 ИСТОРИЯ ПРИКЛЮЧЕНИЯ</div><div class="log" id="log"></div></div>
+   <button id="leaveBtn" style="background:linear-gradient(135deg,#ffb0ba,#f1788b);padding:9px">ВЫЙТИ ИЗ КОМНАТЫ</button>
+  </aside>
+ </div>
+</section>
+<div class="footer">MYSTIC ISLAND • Бросай кубик, открывай тайны и доберись до финиша!</div>
 </div>
-<div id="menu">
-<h1>Два сапога</h1>
-<p>Лис из зависти украл сапоги Енота и разбросал их по карте. Один ведёт левый сапог, другой — правый. Идите навстречу друг другу к флагу в середине карты: когда оба у флага, откроется следующий уровень. В конце ждёт дом. Играйте с телефоном в горизонтальном положении.</p>
-<button id="bh">Создать комнату</button>
-<input id="code" inputmode="numeric" maxlength="4" placeholder="Код комнаты">
-<button id="bj">Войти по коду</button>
-<button id="bs">Играть одному (тест)</button>
-<button id="bn">Начать с первого уровня</button>
-<div id="msg"></div>
-</div>
-<div id="rot">Поверните телефон горизонтально ↻</div>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<div class="cardpop" id="cardpop"><div class="card"><div class="big" id="cardIcon">🃏</div><h2 id="cardTitle">КАРТОЧКА</h2><p id="cardText"></p><button id="cardOk">ПОНЯТНО!</button></div></div>
+<div id="toast"></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
-const T=16,cv=document.getElementById('c'),g=cv.getContext('2d');
-const $=id=>document.getElementById(id),msg=t=>$('msg').textContent=t;
-// ---------- Уровни собираются из кусочков. # земля, I лёд, ^ шипы, D ворота, d ворота от рычага друга, l рычаг для друга, B кнопка, P пружина, X ящик, S/T старт, E флаг, H дом
-const SG={
-s:['.......','.......','.......','.......','.S.....','#######'],
-f:['......','......','......','......','......','######'],
-k:['.........','.........','.........','.........','..^^.....','#########'],
-g:['........','........','........','........','........','###..###'],
-t:['..........','..........','..........','..##..##..','.^^^^^^^^.','##########'],
-p:['............','.....####...','............','............','..P.^^^^^...','############'],
-i:['............','............','............','............','.....^^.....','IIIIIIIIIIII'],
-h:['........','........','...l....','..###...','........','########'],
-d:['........','........','....d...','....d...','....d...','########'],
-b:['............','............','.........D..','.........D..','..X...B..D..','############'],
-m:['..............','..............','..............','..............','..............','####......####'],
-w:['.........','.....##..','.....##..','.....##..','..P..##..','#########'],
-M:['........','........','........','........','...EE...','########'],
-Z:['........','........','........','........','...HH...','########']};
-const rev=z=>[...z].reverse().join('');
-function half(a){const R=Array.from({length:11},()=>''),pl=[];let x=0;
- for(const c of a){const q=SG[c],w=q[0].length;for(let r=0;r<11;r++)R[r]+=r<5?'.'.repeat(w):q[r-5];if(c=='m')pl.push({x0:x+64,x1:x+128});x+=w*T}
- return{R,pl,W:x}}
-function LVL(n,a,b,fin){const A=half(a),B=half(b),md=SG[fin?'Z':'M'],X0=A.W+md[0].length*T;
- const m=A.R.map((z,r)=>z+(r<5?'........':md[r-5])+rev(B.R[r]).replace(/S/g,'T'));
- const pl=[...A.pl,...B.pl.map(q=>({x0:X0+B.W-q.x1-32,x1:X0+B.W-q.x0-32}))].map(q=>({...q,x:q.x0,y:160,w:32,s:.5}));
- return{n,m,pl}}
-const LV=[
-LVL('Лесная тропа','sfkgtfkgfktgf','sfgkfktfgfktf'),
-LVL('Пружинные холмы','sfpkfwfkgpfwkf','sfwkpfgfwpkfpf'),
-LVL('Ледяной перевал','sfikgifkitgfik','sfgiktfikgifki'),
-LVL('Очередь рычагов','sfkgdfthfkgtfmf','sfhkgtfdfkgfmtf'),
-LVL('Мост и ящики','sfbkmfbgtmfwbf','sfmbkfbgmtfbwf'),
-LVL('Башни и лёд','sfwipkwigtwdkhfmf','sfwhkipwgtfdkmwf'),
-LVL('Дом','sfmkdwipbfhkgmtfwf','sfmhkwipbfdkgmtfwf',1)
-],N=LV.length;
-// ---------- Состояние
-let rem=0,sw=[],sl=null,si=0,after=null,mute=0,AC,save={},role='A',solo=false,conn=null,peer=null,lv=0,m,bx,pt,pl,door,sp,P,leverOn=false,open=false,tick=0,won=false;
-let other={lv:-1,x:0,y:0,f:1,h:0};
-const keys={l:0,r:0,j:0};
-function load(i){
- lv=i;const d=LV[i];m=d.m.map(r=>r.split(''));bx=[];pt=[];sp=[24,148];
- pl=(d.pl||[]).map(p=>({...p,d:1,h:8,dx:0}));leverOn=false;
- for(let r=0;r<11;r++)for(let c=0;c<m[0].length;c++){const ch=m[r][c];
-  if(ch==(role=='A'?'S':'T'))sp=[c*T+3,r*T+4];
-  if(ch=='X')bx.push({x:c*T+1,y:r*T+2,w:14,h:14,vy:0});
-  if(ch=='B')pt.push({c,r});
-  if('STX'.includes(ch))m[r][c]='.'}
- P={x:sp[0],y:sp[1],vx:0,vy:0,w:10,h:12,f:role=='A'?1:-1,gr:0,on:null,wasL:0};
+// 1) Вставь сюда конфигурацию своего Firebase-проекта (инструкция в конце файла).
+const firebaseConfig = {
+  apiKey: "AIzaSyCsd1qyoP0dXXlZ-D6zu37sjky-nU8e-e8",
+  authDomain: "mysticisland-73994.firebaseapp.com",
+  databaseURL: "https://mysticisland-73994-default-rtdb.firebaseio.com",
+  projectId: "mysticisland-73994",
+  storageBucket: "mysticisland-73994.firebasestorage.app",
+  messagingSenderId: "373005264788",
+  appId: "1:373005264788:web:3c2e81dd1026f2f37e9181"
+};
+const $ = id => document.getElementById(id);
+const icons = ["🌴","💎","🗿","🌺","🦜","🧭","🐚","🌋","🏝️","⭐"];
+const tasks = [
+ ["🦜","ПОПУГАЙ-ПОВТОРЮШКА","Назови три вещи, которые можно найти на острове. Если справился — шаг вперёд!","move",1],
+ ["💎","СИЯНИЕ КРИСТАЛЛА","Ты нашёл волшебный кристалл! Передвинься ещё на 2 клетки.","move",2],
+ ["🌊","ВОЛНА УДАЧИ","Морская волна несёт тебя вперёд на 3 клетки!","move",3],
+ ["🐢","ЧЕРЕПАШИЙ ШАГ","Черепашка просит передышку. Пропусти следующий ход.","skip",1],
+ ["🗺️","СТАРАЯ КАРТА","Карта показывает короткий путь. Перейди на 2 клетки вперёд.","move",2],
+ ["🌪️","ВЕТЕР ПЕРЕМЕН","Ветер закружил тебя! Вернись на 2 клетки назад.","move",-2],
+ ["🧩","ЗАГАДКА ХРАНИТЕЛЯ","Реши загадку: что становится мокрым, пока сушит? Ответ: полотенце. Молодец — шаг вперёд!","move",1],
+ ["🍍","АНАНАСОВЫЙ ПРИЗ","Ты нашёл вкусный запас! Ничего не теряешь — просто отдохни.","none",0],
+ ["🦀","КРАБ-ВОРОВАЙКА","Краб утащил один шаг. Вернись на клетку назад.","move",-1],
+ ["✨","МАГИЯ ОСТРОВА","Волшебство помогает! Брось кубик ещё раз в следующий ход.","bonus",1]
+];
+let app,db,auth,uid,roomRef,roomId,myRole=null,roomData=null,unsub=null,waitingCard=false;
+function toast(t){$("toast").textContent=t;$("toast").style.display="block";setTimeout(()=>$("toast").style.display="none",2600)}
+function log(t){const d=document.createElement("div");d.textContent="• "+t;$("log").prepend(d)}
+function configured(){return firebaseConfig.apiKey!=="ВСТАВЬ_API_KEY"&&firebaseConfig.projectId!=="ВСТАВЬ_PROJECT_ID"}
+async function initFirebase(){
+ if(!configured())throw new Error("Сначала добавь настройки Firebase в начало скрипта — смотри инструкцию в конце HTML.");
+ if(!app){app=firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.database()}
+ if(!auth.currentUser)await auth.signInAnonymously();
+ uid=auth.currentUser.uid;
 }
-const sol=(c,r)=>{if(c<0||c>=m[0].length)return 1;if(r<0||r>10)return 0;const h=m[r][c];return h=='#'||h=='I'||(h=='D'&&!open)||(h=='d'&&!rem)};
-const hitT=(x,y,w,h)=>{for(let r=Math.floor(y/T);r<=Math.floor((y+h-1)/T);r++)for(let c=Math.floor(x/T);c<=Math.floor((x+w-1)/T);c++)if(sol(c,r))return 1;return 0};
-const ov=(x,y,w,h,o)=>x<o.x+o.w&&x+w>o.x&&y<o.y+o.h&&y+h>o.y;
-const blockP=(x,y)=>hitT(x,y,P.w,P.h)||pl.some(r=>ov(x,y,P.w,P.h,r))||bx.some(b=>ov(x,y,P.w,P.h,b));
-const blockB=(b,o)=>hitT(b.x,b.y,14,14)||pl.some(r=>ov(b.x,b.y,14,14,r))||bx.some(q=>q!=b&&ov(b.x,b.y,14,14,q))||b.x<0||b.x>m[0].length*T-14;
-const tileAt=(x,y)=>{const r=Math.floor(y/T),c=Math.floor(x/T);return(m[r]&&m[r][c])||'.'};
-function die(){beep(120,.25);load(lv)}
-function update(){
- tick++;
- for(const p of pl){const o=p.x;p.x+=p.s*p.d;if(p.x>p.x1){p.x=p.x1;p.d=-1}if(p.x<p.x0){p.x=p.x0;p.d=1}p.dx=p.x-o}
- const pd=pt.some(q=>{const r={x:q.c*T,y:q.r*T+10,w:T,h:6};return ov(P.x,P.y,P.w,P.h,r)||bx.some(b=>ov(b.x,b.y,14,14,r))});
- open=leverOn||pd;rem=solo?1:!!(other.s&&other.s[lv]);
- if(P.on)P.x+=P.on.dx;
- const ax=keys.r-keys.l;if(ax)P.f=ax;
- const ice=tileAt(P.x+5,P.y+13)=='I';
- if(ice){P.vx+=ax*.07;P.vx*=.985;P.vx=Math.max(-1.8,Math.min(1.8,P.vx))}else P.vx=ax*1.5;
- P.x+=P.vx;
- for(const b of bx)if(ov(P.x,P.y,P.w,P.h,b)){b.x+=P.vx;if(blockB(b))b.x-=P.vx}
- if(blockP(P.x,P.y)){P.x-=P.vx;P.vx=0}
- P.x=Math.max(0,Math.min(m[0].length*T-10,P.x));
- if(keys.j&&P.gr){P.vy=-4.6;P.gr=0;beep(440,.06)}
- if(tileAt(P.x+5,P.y+10)=='P'&&P.vy>=0){P.vy=-6.6;P.gr=0;beep(520,.1)}
- P.vy=Math.min(5,P.vy+.25);P.y+=P.vy;
- if(blockP(P.x,P.y)){P.y-=P.vy;P.vy=0}
- P.gr=blockP(P.x,P.y+1);
- P.on=P.gr?pl.find(r=>ov(P.x,P.y+1,P.w,P.h,r)):null;
- for(const b of bx){b.vy=Math.min(5,b.vy+.25);b.y+=b.vy;if(blockB(b)||ov(b.x,b.y,14,14,P)){b.y-=b.vy;b.vy=0}}
- if(tileAt(P.x+5,P.y+8)=='^'||P.y>180)return die();
- const tl=tileAt(P.x+5,P.y+6),onL=tl=='L'||tl=='l';
- if(onL&&!P.wasL){beep(660);if(tl=='L')leverOn=!leverOn;else sw[lv]=sw[lv]?0:1}P.wasL=onL;
- const atE=tl=='E'||tl=='H';P.atE=atE;
- if(other.lv>lv){load(other.lv);return}
- if(atE&&(solo||(other.h&&other.lv==lv))){
-  if(lv<N-1){beep(880,.2);load(lv+1);save[role]=lv;try{localStorage.setItem('twoboots',JSON.stringify(save))}catch(x){}if(LSTORY[lv])say(LSTORY[lv])}
-  else if(!won){won=true;beep(988,.4)}}
- if(conn&&conn.open&&tick%3==0)conn.send({lv,x:P.x,y:P.y,f:P.f,h:atE?1:0,s:sw});
-}
-// ---------- Рисование
-const col={sky:'#4a7fd0',dirt:'#6b4423',dirt2:'#52331a',gr:'#5fb84a',ice:'#a9e4f2',ice2:'#e9fbff',gate:'#8a5a2b'};
-function boot(x,y,f,c,c2,ghost){
- g.save();g.globalAlpha=ghost?.75:1;g.translate(Math.round(x)+5,Math.round(y));g.scale(f,1);
- g.fillStyle=c;g.fillRect(-4,0,6,9);g.fillRect(-4,7,10,3);
- g.fillStyle=c2;g.fillRect(-4,0,6,2);g.fillRect(-4,10,10,2);
- g.fillStyle='#fff';g.fillRect(-1,3,1,1);g.restore();
-}
-function draw(){
- g.fillStyle=col.sky;g.fillRect(0,0,320,176);
- g.fillStyle='#ffffff55';for(const[cx,cy]of[[40,24],[170,40],[260,18]]){g.fillRect(cx,cy,28,6);g.fillRect(cx+6,cy-4,16,4)}
- const cx=Math.max(0,Math.min(m[0].length*T-320,P.x+5-160));g.save();g.translate(-Math.round(cx),0);
- for(let r=0;r<11;r++)for(let c=Math.max(0,cx/T|0);c<Math.min(m[0].length,(cx/T|0)+22);c++){const h=m[r][c],x=c*T,y=r*T;
-  if(h=='#'){g.fillStyle=col.dirt;g.fillRect(x,y,T,T);g.fillStyle=col.dirt2;g.fillRect(x+3,y+7,3,3);g.fillRect(x+10,y+3,2,2);
-   if(!(m[r-1]&&'#I'.includes(m[r-1][c]))){g.fillStyle=col.gr;g.fillRect(x,y,T,4)}}
-  else if(h=='I'){g.fillStyle=col.ice;g.fillRect(x,y,T,T);g.fillStyle=col.ice2;g.fillRect(x+2,y+2,6,2);g.fillRect(x+9,y+9,4,2)}
-  else if(h=='^'){g.fillStyle='#d9d9e8';for(let k=0;k<2;k++){g.beginPath();g.moveTo(x+k*8,y+T);g.lineTo(x+k*8+4,y+6);g.lineTo(x+k*8+8,y+T);g.fill()}}
-  else if(h=='D'){g.fillStyle=open?'#8a5a2b44':col.gate;g.fillRect(x+3,y,10,T);if(!open){g.fillStyle='#5b3a17';g.fillRect(x+7,y,2,T)}}
-  else if(h=='P'){g.fillStyle='#e33';g.fillRect(x+2,y+12,12,3);g.fillStyle='#ddd';g.fillRect(x+4,y+8,8,3);g.fillRect(x+4,y+14,8,2)}
-  else if(h=='d'){g.fillStyle=rem?'#b46bff44':'#b46bff';g.fillRect(x+3,y,10,T);if(!rem){g.fillStyle='#6b2fb5';g.fillRect(x+7,y,2,T)}}
-  else if(h=='L'||h=='l'){const on=h=='L'?leverOn:sw[lv];g.fillStyle='#555';g.fillRect(x+4,y+12,8,4);g.fillStyle='#e8a33d';g.fillRect(on?x+9:x+5,y+5,2,8);g.fillStyle=h=='l'?'#b46bff':'#d33';g.fillRect(on?x+8:x+4,y+3,4,3)}
-  else if(h=='B'){g.fillStyle=pt.length&&open?'#6f6':'#c33';g.fillRect(x+1,y+12,14,4)}
-  else if(h=='E'){g.fillStyle='#fff';g.fillRect(x+3,y,2,T);g.fillStyle='#ffd23f';g.fillRect(x+5,y+1,8,5)}
-  else if(h=='H'&&m[r][c-1]!='H'){g.fillStyle='#c9753a';g.fillRect(x-14,y-18,60,34);g.fillStyle='#8c2f2f';g.fillRect(x-18,y-26,68,10);g.fillStyle='#4a2810';g.fillRect(x+8,y-6,16,22);g.fillStyle='#ffd23f';g.fillRect(x+20,y+4,2,2)}
+function code(){return Math.random().toString(36).slice(2,8).toUpperCase()}
+function playerName(role){return role===1?"Игрок 1":"Игрок 2"}
+function render(){
+ if(!roomData)return;
+ const ps=roomData.players||{};
+ $("players").innerHTML=[1,2].map(n=>{const p=ps[n];return `<div class="player ${roomData.turn===n?"active":""}"><span class="avatar">${n===1?"🧙":"🧝"}</span><div style="min-width:0"><div class="pname">${p?.name||"Ожидаем..."}</div><div class="pstat">${p?`Клетка ${p.pos+1} / 50`:"Не подключён"}</div></div></div>`}).join("");
+ $("turnTitle").textContent=roomData.winner?(roomData.winner===myRole?"ТЫ ПОБЕДИЛ!":"ПОБЕДИЛ СОПЕРНИК"):roomData.turn===myRole?"ТВОЙ ХОД":"ХОД СОПЕРНИКА";
+ $("rollBtn").disabled=!!roomData.winner||roomData.turn!==myRole||!ps[1]||!ps[2]||waitingCard;
+ $("status").textContent=roomData.winner?(roomData.winner===myRole?"Ты первым добрался до сокровища!":"Друг добрался до сокровища первым!"):(ps[1]&&ps[2]?(roomData.turn===myRole?"Бросай кубик и исследуй остров!":"Соперник делает ход..."):"Ожидаем второго игрока...");
+ $("dice").textContent=roomData.lastDice?["⚀","⚁","⚂","⚃","⚄","⚅"][roomData.lastDice-1]:"🎲";
+ $("board").innerHTML="";
+ for(let i=0;i<50;i++){
+  const cell=document.createElement("div");cell.className="cell"+([7,14,21,28,35,42].includes(i)?" special":"")+(i===49?" finish":"");
+  const a=ps[1]?.pos===i,b=ps[2]?.pos===i;
+  const icon=i===0?"🚩":i===49?"🏆":([7,14,21,28,35,42].includes(i)? "🃏":icons[(i*7+3)%icons.length]);
+  cell.innerHTML=`<span class="num">${i+1}</span><span class="tileicon">${icon}</span><span class="tokens">${a?'<span class="token">🧙</span>':""}${b?'<span class="token">🧝</span>':""}</span>`;
+  $("board").appendChild(cell);
  }
- g.fillStyle='#d8d0b0';for(const p of pl){g.fillRect(p.x,p.y,p.w,p.h);g.fillStyle='#a89a6a';g.fillRect(p.x,p.y+5,p.w,3);g.fillStyle='#d8d0b0'}
- for(const b of bx){g.fillStyle='#b07a3a';g.fillRect(b.x,b.y,14,14);g.fillStyle='#6b4423';g.fillRect(b.x,b.y,14,2);g.fillRect(b.x,b.y+12,14,2);g.fillRect(b.x+6,b.y,2,14)}
- const mine=role=='A'?['#b5532a','#f0d9a0']:['#2f6fb5','#f0d9a0'],theirs=role=='A'?['#2f6fb5','#f0d9a0']:['#b5532a','#f0d9a0'];
- if(other.lv==lv)boot(other.x,other.y,other.f,theirs[0],theirs[1],1);
- boot(P.x,P.y,P.f,mine[0],mine[1]);
- g.restore();const WW=m[0].length*T;g.fillStyle='#0008';g.fillRect(100,14,120,4);g.fillStyle='#ffd23f';g.fillRect(158,12,4,8);g.fillStyle=mine[0];g.fillRect(100+P.x/WW*116,13,4,6);if(other.lv==lv){g.fillStyle=theirs[0];g.fillRect(100+other.x/WW*116,13,4,6)}
- g.font='bold 9px monospace';g.fillStyle='#fff';
- const nm=LV[lv].n;
- g.fillText((role=='A'?'Левый сапог':'Правый сапог')+' · '+(lv+1)+'/'+N+' '+nm,4,10);
- const fr=solo?'':(other.lv<0?'друг: ждём':'');
- g.fillText(fr,230,10);
- if(P.atE&&!won&&!solo&&!(other.h&&other.lv==lv))g.fillText('Ждём друга у выхода...',100,172);
- if(won){g.fillStyle='#000a';g.fillRect(30,50,260,70);g.fillStyle='#ffd23f';g.font='bold 14px monospace';g.fillText('Последний уровень пройден!',70,78);g.font='9px monospace';g.fillStyle='#fff';g.fillText('Продолжение следует...',100,100)}
+ if(roomData.winner){$("rollBtn").textContent="ИГРА ОКОНЧЕНА";$("rollBtn").disabled=true}else $("rollBtn").textContent="БРОСИТЬ КУБИК";
 }
-// ---------- Истории, звук
-const INTRO=[
-['Рассказчик','В Лесной долине жил Енот.\nУ него были волшебные сапоги.'],
-['Енот','Эти сапоги всегда находят\nдорогу домой.'],
-['Панда','Я увидела, как ты танцуешь\nв них на ярмарке, и пропала.'],
-['Енот','А я пропал в тот миг,\nкогда ты засмеялась.'],
-['Рассказчик','Но Лис давно любил Панду.\nОна выбрала не его.'],
-['Лис','Всё из-за этих сапог!\nБез них он никто.'],
-['Рассказчик','Ночью Лис украл сапоги\nи унёс их в разные края.'],
-['Рассказчик','Левый сапог он спрятал на западе,\nправый на востоке.'],
-['Панда','Сапоги, идите на мой голос!\nЯ жду вас дома, посередине.'],
-['Рассказчик','Сапоги ожили. Им нужно пройти\nдлинный путь и встретиться.']];
-const LSTORY={1:[['Лис','Холмы-пружины моя работа.\nПрыгайте, пока я добрый.']],
-2:[['Енот','Не бойтесь льда, сапоги!\nМы совсем близко.']],
-3:[['Лис','Ворота заперты так, что откроет\nих только друг. Попробуйте.']],
-4:[['Панда','Я слышу вас! Мост качается,\nно вы уже рядом.']],
-5:[['Лис','Башни мой любимый путь.\nМожет, сдадитесь?']],
-6:[['Панда','Вот наш дом! Идите к двери\nвместе, вы почти дома.']]};
-function say(a,f){sl=a;si=0;after=f}
-function adv(){si++;beep(300,.04);if(si>=sl.length){const f=after;sl=null;after=null;f&&f()}}
-function beep(f,d=.08,v=.05){if(mute)return;try{AC=AC||new AudioContext();const o=AC.createOscillator(),q=AC.createGain();o.type='square';o.frequency.value=f;q.gain.value=v;o.connect(q);q.connect(AC.destination);o.start();o.stop(AC.currentTime+d)}catch(x){}}
-const mel=[262,330,392,330,294,349,440,349];let mi=0;setInterval(()=>{if(m&&!sl&&!won)beep(mel[mi++%8],.2,.015)},320);
-function face(x,y,k){const c={'Енот':'#8d8d9a','Панда':'#f5f5f5','Лис':'#e8782a'}[k];
- g.fillStyle=k=='Панда'?'#222':c;g.fillRect(x,y,5,5);g.fillRect(x+19,y,5,5);g.fillStyle=c;g.fillRect(x+1,y+3,22,19);
- g.fillStyle='#222';if(k=='Енот')g.fillRect(x+1,y+8,22,6);if(k=='Панда'){g.fillRect(x+4,y+8,6,6);g.fillRect(x+14,y+8,6,6)}
- if(k=='Лис'){g.fillStyle='#fff';g.fillRect(x+1,y+15,7,7);g.fillRect(x+16,y+15,7,7)}
- g.fillStyle=k=='Лис'?'#111':'#fff';g.fillRect(x+6,y+9,2,3);g.fillRect(x+16,y+9,2,3);g.fillStyle='#111';g.fillRect(x+10,y+16,4,3)}
-function story(){const[k,t]=sl[si],n=k=='Рассказчик',x0=n?12:42;g.fillStyle='#000d';g.fillRect(0,96,320,80);if(!n)face(8,108,k);g.fillStyle='#ffd23f';g.font='bold 10px monospace';g.fillText(n?'':k,x0,112);
- g.fillStyle='#fff';g.font='10px monospace';t.split('\n').forEach((z,i)=>g.fillText(z,x0,(n?118:127)+i*13));g.fillStyle='#aaa';g.font='8px monospace';g.fillText('нажмите, чтобы продолжить',170,170)}
-cv.addEventListener('pointerdown',()=>{if(sl)adv()});
-// ---------- Цикл
-let last=0,acc=0;
-function loop(ts){acc+=Math.min(ts-last,100);last=ts;while(acc>16.67){if(m&&!won&&!sl)update();acc-=16.67}if(m){draw();if(sl)story()}requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
-// ---------- Управление
-document.querySelectorAll('.b').forEach(b=>{const k=b.dataset.k;
- const on=v=>ev=>{ev.preventDefault();if(v&&sl)adv();keys[k]=v;b.classList.toggle('on',v)};
- b.addEventListener('pointerdown',on(1));['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,on(0)));
- b.addEventListener('contextmenu',e=>e.preventDefault())});
-const km={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'j',' ':'j',a:'l',d:'r',w:'j'};
-addEventListener('keydown',e=>{if(sl&&(km[e.key]||e.key=='Enter')){adv();return}if(km[e.key]){keys[km[e.key]]=1;e.preventDefault()}});
-addEventListener('keyup',e=>{if(km[e.key])keys[km[e.key]]=0});
-// ---------- Онлайн (PeerJS, соединение напрямую по коду комнаты)
-function begin(){$('menu').hidden=true;try{document.documentElement.requestFullscreen().then(()=>screen.orientation.lock('landscape')).catch(()=>{})}catch(x){}won=false;sw=Array(N+1).fill(0);other={lv:-1,x:0,y:0,f:1,h:0};try{save=JSON.parse(localStorage.getItem('twoboots'))||{}}catch(x){save={}}const s=Math.min(save[role]||0,N-1);load(s);if(!s)say(INTRO)}
-function link(c){conn=c;
- c.on('open',begin);
- c.on('data',d=>{other=d});
- c.on('close',()=>{conn=null;m=null;$('menu').hidden=false;msg('Друг отключился.')})}
-function mk(id){if(typeof Peer=='undefined'){msg('Не загрузилась библиотека онлайна. Проверьте интернет.');return null}
- const p=new Peer(id);p.on('error',e=>msg('Ошибка: '+e.type+(e.type=='peer-unavailable'?' (неверный код)':'')));return p}
-$('bh').onclick=()=>{role='A';solo=false;const code=String(1000+Math.floor(Math.random()*9000));
- peer=mk('twoboots-'+code);if(!peer)return;
- peer.on('open',()=>msg('Код комнаты: '+code+'. Скажите его другу.'));
- peer.on('connection',link)};
-$('bj').onclick=()=>{const code=$('code').value.trim();if(code.length<4)return msg('Введите 4 цифры кода.');
- role='B';solo=false;peer=mk();if(!peer)return;msg('Подключаемся...');
- peer.on('open',()=>link(peer.connect('twoboots-'+code,{reliable:true})))};
-$('mu').onclick=()=>{mute=!mute;$('mu').textContent=mute?'✕':'♪'};
-$('bn').onclick=()=>{try{localStorage.removeItem('twoboots')}catch(x){}msg('Прогресс сброшен.')};
-$('bs').onclick=()=>{role='A';solo=true;begin()};
-</script></body></html>
+async function createRoom(){
+ try{await initFirebase();myRole=1;roomId=code();roomRef=db.ref("mysticRooms/"+roomId);
+ const data={players:{1:{uid,name:"Игрок 1",pos:0,skip:0},2:null},turn:1,lastDice:0,winner:null,createdAt:Date.now(),feed:["Игрок 1 отправился исследовать остров!"]};
+ await roomRef.set(data);enterGame();}catch(e){toast(e.message)}
+}
+async function joinRoom(){
+ const c=$("codeInput").value.trim().toUpperCase();if(c.length!==6){toast("Код должен состоять из 6 символов");return}
+ try{await initFirebase();roomId=c;roomRef=db.ref("mysticRooms/"+roomId);const snap=await roomRef.get();if(!snap.exists()){toast("Комната с таким кодом не найдена");return}
+ const d=snap.val();if(d.players && d.players[2]){toast("В этой комнате уже два игрока");return}
+ myRole=2;await roomRef.child("players/2").set({uid,name:"Игрок 2",pos:0,skip:0});await roomRef.child("feed").transaction(v=>(v||[]).concat("Игрок 2 присоединился к острову!").slice(-30));enterGame();
+ }catch(e){toast(e.message)}
+}
+function enterGame(){
+ $("lobby").style.display="none";$("game").style.display="flex";$("roomCode").textContent=roomId;
+ if(unsub)roomRef.off("value",unsub);
+ unsub=snap=>{roomData=snap.val();if(!roomData){toast("Комната закрыта");return}render();const feed=roomData.feed||[];$("log").innerHTML=feed.slice().reverse().map(x=>`<div>• ${escapeHtml(x)}</div>`).join("");};
+ roomRef.on("value",unsub);
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+async function updateFeed(message){await roomRef.child("feed").transaction(v=>(v||[]).concat(message).slice(-30))}
+async function roll(){
+ if(!roomData||roomData.turn!==myRole||roomData.winner||waitingCard)return;
+ const p=roomData.players[myRole];if(!p)return;
+ if(p.skip>0){await roomRef.child("players/"+myRole+"/skip").set(p.skip-1);await updateFeed(playerName(myRole)+" пропускает ход.");await roomRef.child("turn").set(myRole===1?2:1);return}
+ const n=1+Math.floor(Math.random()*6);let pos=Math.min(49,p.pos+n);
+ await roomRef.child("lastDice").set(n);await roomRef.child("players/"+myRole+"/pos").set(pos);
+ await updateFeed(playerName(myRole)+" выбрасывает "+n+" и приходит на клетку "+(pos+1)+".");
+ if(pos>=49){await roomRef.child("winner").set(myRole);await updateFeed(playerName(myRole)+" нашёл главное сокровище и победил!");return}
+ const special=[7,14,21,28,35,42].includes(pos);
+ if(special){const t=tasks[Math.floor(Math.random()*tasks.length)];waitingCard=true;$("rollBtn").disabled=true;$("cardIcon").textContent=t[0];$("cardTitle").textContent=t[1];$("cardText").textContent=t[2];$("cardpop").style.display="flex";window.pendingTask=t;}
+ else await roomRef.child("turn").set(myRole===1?2:1);
+}
+async function closeCard(){
+ $("cardpop").style.display="none";const t=window.pendingTask;window.pendingTask=null;waitingCard=false;
+ if(t&&t[3]==="move"){const p=roomData.players[myRole];const pos=Math.max(0,Math.min(49,p.pos+t[4]));await roomRef.child("players/"+myRole+"/pos").set(pos);await updateFeed(playerName(myRole)+" выполняет карту: "+t[1]+". Новая клетка: "+(pos+1)+".");if(pos>=49){await roomRef.child("winner").set(myRole);return}}
+ if(t&&t[3]==="skip"){await roomRef.child("players/"+myRole+"/skip").set(1);await updateFeed(playerName(myRole)+" должен пропустить следующий ход.")}
+ if(t&&t[3]==="bonus")await updateFeed("На следующем ходу "+playerName(myRole)+" ждёт бонус!");
+ await roomRef.child("turn").set(myRole===1?2:1);
+}
+async function leave(){if(roomRef&&myRole){try{if(myRole===1)await roomRef.remove();else await roomRef.child("players/2").set(null)}catch(e){}}
+ if(unsub&&roomRef)roomRef.off("value",unsub);roomRef=null;roomData=null;myRole=null;roomId=null;unsub=null;waitingCard=false;$("game").style.display="none";$("lobby").style.display="block";$("codeInput").value="";}
+$("createBtn").onclick=createRoom;$("joinBtn").onclick=joinRoom;$("rollBtn").onclick=roll;$("cardOk").onclick=closeCard;$("leaveBtn").onclick=leave;
+$("codeInput").addEventListener("input",e=>e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,""));
+</script>
+</body>
+</html>
